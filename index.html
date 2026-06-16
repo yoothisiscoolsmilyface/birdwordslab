@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Bird Words Lab — From Sentence to Paragraph</title>
+<style>
+  :root{
+    --night:#1a1430; --plum:#3d2b66; --violet:#7c5cc4; --lilac:#b79cf0;
+    --pale:#efe9fb; --mist:#f7f4fd; --gold:#e8b54a; --gold-deep:#c4881a;
+    --ink:#241b3d; --muted:#6b5e8a; --line:#ddd2f0; --ok:#3a9d6b; --bad:#d8604a;
+    --shadow:0 12px 40px -14px rgba(26,20,48,.4);
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html{-webkit-text-size-adjust:100%}
+  body{font-family:'Georgia','Times New Roman',serif;
+    background:linear-gradient(165deg,#f5f1fc 0%,#eee7f8 100%);
+    color:var(--ink);min-height:100vh;line-height:1.6}
+  .app{max-width:760px;margin:0 auto;padding:0 16px 90px}
+
+  header{text-align:center;padding:22px 0 8px}
+  .kicker{font-family:'Trebuchet MS',sans-serif;letter-spacing:.24em;
+    text-transform:uppercase;font-size:.58rem;color:var(--violet);font-weight:bold}
+  h1{font-size:1.5rem;line-height:1.15;margin-top:6px;color:var(--night)}
+  h1 .glow{color:var(--gold-deep)}
+  .sub{font-size:.8rem;color:var(--muted);margin-top:6px;font-style:italic}
+
+  /* journey rail */
+  .rail{display:flex;gap:5px;margin:18px 0;background:#fff;border:1px solid var(--line);
+    border-radius:14px;padding:6px;box-shadow:var(--shadow)}
+  .stop{flex:1;text-align:center;padding:9px 3px;border-radius:10px;
+    font-family:'Trebuchet MS',sans-serif;font-size:.6rem;font-weight:bold;
+    color:var(--muted);cursor:pointer;border:none;background:transparent;transition:.2s;line-height:1.25}
+  .stop .n{display:flex;width:22px;height:22px;border-radius:50%;align-items:center;
+    justify-content:center;margin:0 auto 4px;background:var(--pale);color:var(--violet);font-size:.7rem}
+  .stop small{display:block;font-size:.5rem;font-weight:normal;opacity:.8;margin-top:2px}
+  .stop.active{background:linear-gradient(135deg,var(--violet),var(--plum));color:#fff}
+  .stop.active .n{background:var(--gold);color:#fff}
+  .stop.done .n{background:var(--ok);color:#fff}
+
+  .panel{display:none;animation:rise .35s ease}
+  .panel.show{display:block}
+  @keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+
+  .card{background:#fff;border:1px solid var(--line);border-radius:16px;
+    padding:20px;box-shadow:var(--shadow);margin-bottom:14px}
+  .card h2{font-size:1.12rem;color:var(--night);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .goal{font-size:.82rem;color:var(--muted);background:var(--mist);border-radius:10px;
+    padding:9px 12px;margin:8px 0 4px;border-left:3px solid var(--lilac)}
+  .lvl{font-family:'Trebuchet MS',sans-serif;font-size:.55rem;font-weight:bold;
+    letter-spacing:.08em;padding:3px 9px;border-radius:20px;text-transform:uppercase;
+    background:var(--pale);color:var(--violet)}
+
+  .secttl{font-family:'Trebuchet MS',sans-serif;font-size:.66rem;font-weight:bold;
+    letter-spacing:.07em;text-transform:uppercase;color:var(--violet);margin:18px 0 8px;
+    display:flex;align-items:center;gap:7px}
+  .secttl .dot{width:7px;height:7px;border-radius:50%;background:var(--gold)}
+
+  /* model / explanation table */
+  .model{background:linear-gradient(160deg,#fdfaf2,#fffefb);border:1px solid #f0e2c4;
+    border-left:4px solid var(--gold);border-radius:11px;padding:13px 15px;font-size:.85rem;margin-bottom:6px}
+  .model .row{display:flex;gap:8px;padding:5px 0;align-items:baseline;flex-wrap:wrap}
+  .tag{font-family:'Trebuchet MS',sans-serif;font-size:.6rem;font-weight:bold;padding:2px 8px;
+    border-radius:6px;flex:0 0 auto;text-transform:uppercase;letter-spacing:.04em}
+  .t-s{background:#dcebfb;color:#1b6e9b}
+  .t-v{background:#fde4cc;color:#c4881a}
+  .t-o{background:#dcf3e4;color:#3a9d6b}
+  .t-c{background:#ede1fb;color:#7c5cc4}
+
+  /* generic exercise blocks */
+  .ex{margin-bottom:12px;padding:13px;background:var(--mist);border-radius:12px;border:1px solid var(--line)}
+  .ex .qline{font-size:.92rem;font-weight:bold;margin-bottom:8px}
+  .ex .qth{font-size:.76rem;color:var(--muted);font-style:italic;font-weight:normal}
+  .opts{display:flex;flex-direction:column;gap:6px}
+  .opt{text-align:left;padding:10px 12px;border-radius:9px;border:1.5px solid var(--line);
+    background:#fff;color:var(--ink);cursor:pointer;font-family:'Georgia',serif;font-size:.88rem;transition:.15s}
+  .opt:active{transform:scale(.99)}
+  .opt.correct{background:#e2f3ea;border-color:var(--ok);color:var(--ok)}
+  .opt.wrong{background:#fbe8e4;border-color:var(--bad);color:var(--bad)}
+  .opt.locked{cursor:default}
+  .fb{margin-top:8px;font-size:.8rem;padding:8px 11px;border-radius:8px;display:none}
+  .fb.show{display:block}
+  .fb.good{background:#e2f3ea;border-left:3px solid var(--ok)}
+  .fb.bad{background:#fbe8e4;border-left:3px solid var(--bad)}
+
+  /* word tiles (unscramble / order) */
+  .tiles{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+  .tile{font-family:'Trebuchet MS',sans-serif;font-size:.84rem;padding:8px 12px;border-radius:9px;
+    border:1.5px solid var(--line);background:#fff;cursor:pointer;transition:.15s}
+  .tile:active{transform:scale(.96)}
+  .tile.picked{background:var(--violet);color:#fff;border-color:var(--violet);opacity:.4}
+  .build{min-height:42px;border:1.5px dashed var(--lilac);border-radius:10px;padding:9px 11px;
+    background:#fff;font-size:.92rem;margin:6px 0;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+  .build .bt{background:var(--pale);padding:4px 9px;border-radius:7px;cursor:pointer;font-family:'Trebuchet MS',sans-serif;font-size:.82rem}
+  .build .ph{color:var(--muted);font-style:italic;font-size:.82rem}
+  .mini{font-family:'Trebuchet MS',sans-serif;font-size:.7rem;font-weight:bold;padding:7px 13px;
+    border-radius:9px;border:none;cursor:pointer;background:var(--violet);color:#fff;margin-right:6px}
+  .mini.ghost{background:#fff;color:var(--violet);border:1.5px solid var(--line)}
+
+  /* chips for writing starters */
+  .chips{display:flex;flex-wrap:wrap;gap:6px}
+  .chip{font-family:'Trebuchet MS',sans-serif;font-size:.74rem;background:var(--pale);
+    color:var(--plum);border:1px solid var(--line);border-radius:8px;padding:7px 11px;cursor:pointer;transition:.15s;text-align:left}
+  .chip:active{background:var(--violet);color:#fff}
+  .chip.word{background:#fdf3df;border-color:#f0e2c4;color:var(--gold-deep)}
+
+  textarea{width:100%;min-height:80px;margin-top:8px;padding:12px;border:1.5px solid var(--line);
+    border-radius:11px;font-family:'Georgia',serif;font-size:.92rem;line-height:1.55;color:var(--ink);
+    resize:vertical;background:#fdfcff}
+  textarea:focus{outline:none;border-color:var(--lilac);box-shadow:0 0 0 4px rgba(183,156,240,.2)}
+  .counter{font-family:'Trebuchet MS',sans-serif;font-size:.68rem;color:var(--muted);text-align:right;margin-top:4px}
+
+  /* AI prompt box */
+  .aibox{margin-top:12px;padding:14px;border-radius:13px;background:linear-gradient(160deg,#fff,#f7f4fd);border:1.5px solid var(--lilac)}
+  .aibox .lead{font-family:'Trebuchet MS',sans-serif;font-weight:bold;font-size:.74rem;color:var(--violet);margin-bottom:4px}
+  .aibox .role{font-size:.72rem;color:var(--muted);margin-bottom:8px}
+  .promptbox{background:var(--night);color:#d9ccf5;border-radius:9px;padding:11px 13px;
+    font-family:'Courier New',monospace;font-size:.72rem;line-height:1.5;white-space:pre-wrap;margin:6px 0 9px}
+  .ghostbtn{background:#fff;border:1.5px solid var(--line);color:var(--violet);font-family:'Trebuchet MS',sans-serif;
+    font-size:.74rem;font-weight:bold;padding:9px 14px;border-radius:10px;cursor:pointer;transition:.2s}
+  .ghostbtn:active{background:var(--pale)}
+  .ghostbtn.done{background:#e2f3ea;border-color:var(--ok);color:var(--ok)}
+  .note{font-size:.74rem;color:var(--muted);margin-top:8px;font-style:italic}
+
+  .nav{display:flex;justify-content:space-between;gap:10px;margin-top:10px}
+  .btn{font-family:'Trebuchet MS',sans-serif;font-weight:bold;font-size:.82rem;padding:12px 18px;
+    border-radius:11px;border:none;cursor:pointer;transition:.2s}
+  .btn-next{background:linear-gradient(135deg,var(--violet),var(--plum));color:#fff}
+  .btn-next:active{transform:scale(.98)}
+  .btn-back{background:#fff;color:var(--violet);border:1.5px solid var(--line)}
+
+  .reflect{background:var(--mist);border-radius:11px;padding:12px 14px;font-size:.84rem;margin-top:6px}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="kicker">Bird Words Lab · Superstitions About Birds · Grade 9</div>
+    <h1>From one sentence to a <span class="glow">Both-Views paragraph</span></h1>
+    <p class="sub">4 micro-steps. Build it piece by piece. / 4 ขั้นเล็ก สร้างทีละชิ้น</p>
+  </header>
+
+  <nav class="rail" id="rail"></nav>
+
+  <!-- ============ MLU 1 ============ -->
+  <section class="panel show" data-step="0">
+    <div class="card">
+      <h2>① My Sentence Works <span class="lvl">S + V + O</span></h2>
+      <div class="goal">🎯 Write correct sentences: who does what to what. / เขียนประโยคให้ครบ ประธาน–กริยา–กรรม</div>
+
+      <div class="secttl"><span class="dot"></span>Notice the pattern / สังเกตแบบแผน</div>
+      <div class="model">
+        <div class="row"><span class="tag t-s">S</span> Crows <span class="tag t-v">V</span> accompany <span class="tag t-o">O</span> the gods of war.</div>
+        <div class="row"><span class="tag t-s">S</span> Swallows <span class="tag t-v">V</span> feed on <span class="tag t-o">O</span> insects.</div>
+        <div class="row"><span class="tag t-s">S</span> The raven master <span class="tag t-v">V</span> clips <span class="tag t-o">O</span> their wings.</div>
+      </div>
+      <p class="note">English always orders Subject → Verb → Object. / อังกฤษเรียง ประธาน → กริยา → กรรม เสมอ</p>
+
+      <div class="secttl"><span class="dot"></span>Task A — Fill the gap / เติมช่องว่าง</div>
+      <div id="m1-gap"></div>
+
+      <div class="secttl"><span class="dot"></span>Task B — Put the words in order / เรียงคำ</div>
+      <div id="m1-scramble"></div>
+
+      <div class="secttl"><span class="dot"></span>Task C — Write your own / เขียนเอง</div>
+      <p class="note">Write 4 sentences about the birds (crow, swallow, raven master, farmer). / เขียน 4 ประโยคเกี่ยวกับนก</p>
+      <textarea id="w1" placeholder="1. ...&#10;2. ...&#10;3. ...&#10;4. ..."></textarea>
+      <div class="aibox">
+        <div class="lead">Ask AI to check (it will NOT fix it for you) / ให้ AI ตรวจ (จะไม่แก้ให้)</div>
+        <div class="promptbox" id="p1"></div>
+        <button class="ghostbtn" onclick="cp('p1',this)">📋 Copy prompt + paste in Claude</button>
+      </div>
+      <div class="nav"><span></span><button class="btn btn-next" onclick="go(1)">Next: Connect ideas →</button></div>
+    </div>
+  </section>
+
+  <!-- ============ MLU 2 ============ -->
+  <section class="panel" data-step="1">
+    <div class="card">
+      <h2>② Connect My Ideas <span class="lvl">and · but · because · so · while</span></h2>
+      <div class="goal">🎯 Join two sentences into one, picking the right connector. / รวมสองประโยคด้วยตัวเชื่อมที่เหมาะ</div>
+
+      <div class="secttl"><span class="dot"></span>The 5 connectors / ตัวเชื่อม 5 ตัว</div>
+      <div class="model">
+        <div class="row"><span class="tag t-c">and</span> adding / เพิ่ม</div>
+        <div class="row"><span class="tag t-c">but</span> contrast / ขัดแย้ง</div>
+        <div class="row"><span class="tag t-c">because</span> cause / เหตุ</div>
+        <div class="row"><span class="tag t-c">so</span> result / ผล</div>
+        <div class="row"><span class="tag t-c">while</span> comparison / เปรียบเทียบ ⭐ key for Both-Views</div>
+      </div>
+
+      <div class="secttl"><span class="dot"></span>Task A — Choose the connector / เลือกตัวเชื่อม</div>
+      <div id="m2-choose"></div>
+
+      <div class="secttl"><span class="dot"></span>Task B — Write 4 combined sentences / รวมประโยคเอง 4 ประโยค</div>
+      <p class="note">Use at least 3 different connectors. / ใช้ตัวเชื่อมต่างกันอย่างน้อย 3 ตัว</p>
+      <textarea id="w2" placeholder="Example: Farmers like swallows because the birds eat harmful insects."></textarea>
+      <div class="aibox">
+        <div class="lead">Ask AI to check your connectors / ให้ AI ตรวจตัวเชื่อม</div>
+        <div class="promptbox" id="p2"></div>
+        <button class="ghostbtn" onclick="cp('p2',this)">📋 Copy prompt</button>
+      </div>
+      <div class="nav"><button class="btn btn-back" onclick="go(0)">← Back</button><button class="btn btn-next" onclick="go(2)">Next: Two sides →</button></div>
+    </div>
+  </section>
+
+  <!-- ============ MLU 3 ============ -->
+  <section class="panel" data-step="2">
+    <div class="card">
+      <h2>③ Two Sides, My Voice <span class="lvl">opinion-pair</span></h2>
+      <div class="goal">🎯 Show two views, then your own opinion. / นำเสนอสองมุม แล้วบอกความเห็นของตัวเอง</div>
+
+      <div class="secttl"><span class="dot"></span>Stance language / ภาษาแสดงทัศนะ</div>
+      <div class="model">
+        <div class="row"><span class="tag t-s">View 1</span> Some people believe (that)... / Many think...</div>
+        <div class="row"><span class="tag t-v">View 2</span> Others argue... / However,... / On the other hand,...</div>
+        <div class="row"><span class="tag t-o">Opinion</span> In my opinion,... / I think... / Personally,...</div>
+      </div>
+      <p class="note">Topic: Are bird superstitions real, or just old wives' tales? / ลางนกเป็นเรื่องจริงหรือแค่ความเชื่อ?</p>
+
+      <div class="secttl"><span class="dot"></span>Task A — Fill the stance phrase / เติมวลีแสดงทัศนะ</div>
+      <div id="m3-fill"></div>
+
+      <div class="secttl"><span class="dot"></span>Task B — Write your opinion-pair set / เขียนชุดคู่มุมมอง</div>
+      <p class="note">Write View 1 + View 2 + your opinion (2 sets). / เขียนมุม 1 + มุม 2 + ความเห็น (2 ชุด)</p>
+      <div class="chips" style="margin-bottom:6px">
+        <button class="chip" onclick="ins('w3','Some people believe that ')">+ Some people believe that</button>
+        <button class="chip" onclick="ins('w3','while others argue that ')">+ while others argue that</button>
+        <button class="chip" onclick="ins('w3','In my opinion, ')">+ In my opinion,</button>
+      </div>
+      <textarea id="w3" placeholder="Some people believe that crows bring bad luck, while others argue that..."></textarea>
+      <div class="aibox">
+        <div class="lead">Ask AI: are both views + my opinion there? / ครบสองมุมและความเห็นไหม</div>
+        <div class="promptbox" id="p3"></div>
+        <button class="ghostbtn" onclick="cp('p3',this)">📋 Copy prompt</button>
+      </div>
+      <div class="nav"><button class="btn btn-back" onclick="go(1)">← Back</button><button class="btn btn-next" onclick="go(3)">Next: Full paragraph →</button></div>
+    </div>
+  </section>
+
+  <!-- ============ MLU 4 ============ -->
+  <section class="panel" data-step="3">
+    <div class="card">
+      <h2>④ My Paragraph, Both Sides <span class="lvl">full paragraph</span></h2>
+      <div class="goal">🎯 Join everything into one paragraph. / ร้อยทุกอย่างเป็นย่อหน้าเดียว</div>
+
+      <div class="secttl"><span class="dot"></span>The 5-part shape / โครงย่อหน้า 5 ส่วน</div>
+      <div class="model">
+        <div class="row"><span class="tag t-c">1</span> Topic sentence — open the issue / ประโยคนำ</div>
+        <div class="row"><span class="tag t-s">2</span> View 1 + reason / มุมที่หนึ่ง</div>
+        <div class="row"><span class="tag t-v">3</span> View 2 + reason (However,...) / มุมตรงข้าม</div>
+        <div class="row"><span class="tag t-o">4</span> Your opinion + reason / ความเห็นตนเอง</div>
+        <div class="row"><span class="tag t-c">5</span> Closing sentence (Therefore,...) / ประโยคสรุป</div>
+      </div>
+      <p class="note">Parts 2–4 are your MLU 3 work! Just add a top and a tail. / ส่วน 2–4 คือสิ่งที่ทำใน MLU 3 แล้ว เพิ่มแค่หัวกับท้าย</p>
+
+      <div class="secttl"><span class="dot"></span>Task A — Put the paragraph in order / เรียงย่อหน้า</div>
+      <div id="m4-order"></div>
+
+      <div class="secttl"><span class="dot"></span>Task B — Write your full paragraph / เขียนย่อหน้าเต็ม</div>
+      <p class="note">5–7 sentences, following the 5-part shape. / 5–7 ประโยค ตามโครง 5 ส่วน</p>
+      <div class="chips" style="margin-bottom:6px">
+        <button class="chip" onclick="ins('w4','People have always wondered whether ')">+ topic opener</button>
+        <button class="chip" onclick="ins('w4','However, others argue that ')">+ However, others argue</button>
+        <button class="chip" onclick="ins('w4','Therefore, ')">+ Therefore,</button>
+      </div>
+      <textarea id="w4" placeholder="People have always wondered whether bird superstitions are true..." style="min-height:130px"></textarea>
+      <div class="counter">Words: <b id="c4">0</b> · aim for 60–90</div>
+
+      <div class="aibox">
+        <div class="lead">Step 1 — AI checks SENTENCES only / AI ตรวจแค่ระดับประโยค</div>
+        <div class="role">Ideas &amp; balance are checked by your teacher, not AI. / ความคิดและความสมดุล ครูเป็นผู้ตรวจ</div>
+        <div class="promptbox" id="p4"></div>
+        <button class="ghostbtn" onclick="cp('p4',this)">📋 Copy prompt</button>
+        <button class="ghostbtn" onclick="cpEssay(this)" style="margin-left:6px">📋 Copy my paragraph</button>
+      </div>
+
+      <div class="secttl"><span class="dot"></span>Self-check before you hand in / ตรวจเองก่อนส่ง</div>
+      <div class="reflect">
+        <label style="display:flex;gap:8px;align-items:flex-start;margin-bottom:6px"><input type="checkbox"> All 5 parts are there. / มีครบ 5 ส่วน</label>
+        <label style="display:flex;gap:8px;align-items:flex-start;margin-bottom:6px"><input type="checkbox"> Both views have a reason. / สองมุมมีเหตุผลทั้งคู่</label>
+        <label style="display:flex;gap:8px;align-items:flex-start;margin-bottom:6px"><input type="checkbox"> My opinion is clear. / ความเห็นของฉันชัดเจน</label>
+        <label style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox"> I used connectors (while, However, Therefore). / ใช้ตัวเชื่อม</label>
+      </div>
+
+      <div class="nav"><button class="btn btn-back" onclick="go(2)">← Back</button><button class="btn btn-next" onclick="window.print()">🖨️ Print / Save PDF</button></div>
+    </div>
+  </section>
+</div>
+
+<script>
+// ---------- STOPS ----------
+var STOPS=[["①","Sentence","ประโยค"],["②","Connect","เชื่อม"],["③","Two sides","สองมุม"],["④","Paragraph","ย่อหน้า"]];
+var rail=document.getElementById("rail");
+STOPS.forEach(function(s,i){
+  var b=document.createElement("button");b.className="stop";
+  b.innerHTML='<span class="n">'+s[0]+'</span>'+s[1]+'<small>'+s[2]+'</small>';
+  b.onclick=function(){go(i)};rail.appendChild(b);
+});
+function go(n){
+  document.querySelectorAll(".panel").forEach(function(p){p.classList.toggle("show",+p.dataset.step===n)});
+  document.querySelectorAll(".stop").forEach(function(s,i){s.classList.toggle("active",i===n);s.classList.toggle("done",i<n)});
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+
+// ---------- generic MCQ builder ----------
+function buildMCQ(containerId, items){
+  var c=document.getElementById(containerId);
+  items.forEach(function(it,idx){
+    var ex=document.createElement("div");ex.className="ex";
+    var opts=it.o.map(function(o,j){return '<button class="opt" data-j="'+j+'">'+o+'</button>'}).join('');
+    ex.innerHTML='<div class="qline">'+it.q+(it.qth?'<br><span class="qth">'+it.qth+'</span>':'')+'</div><div class="opts">'+opts+'</div><div class="fb"></div>';
+    var locked=false;
+    ex.querySelectorAll(".opt").forEach(function(btn){
+      btn.onclick=function(){
+        if(locked)return;locked=true;
+        var j=+btn.dataset.j;
+        ex.querySelectorAll(".opt").forEach(function(o){
+          var oj=+o.dataset.j;o.classList.add("locked");
+          if(oj===it.a)o.classList.add("correct");else if(oj===j)o.classList.add("wrong");
+        });
+        var fb=ex.querySelector(".fb");
+        fb.className="fb show "+(j===it.a?"good":"bad");
+        fb.innerHTML=(j===it.a?"✓ ":"✗ ")+it.why;
+      };
+    });
+    c.appendChild(ex);
+  });
+}
+
+// ---------- MLU1 gap-fill ----------
+buildMCQ("m1-gap",[
+  {q:'Crows ______ the gods of war.',qth:'(choose the verb / เลือกกริยา)',o:["accompany","insects","battles"],a:0,
+   why:'"accompany" is the verb (V). / accompany คือกริยา'},
+  {q:'Swallows feed on ______.',qth:'(choose the object / เลือกกรรม)',o:["quickly","insects","they"],a:1,
+   why:'"insects" is the object (O) — what they feed on. / insects คือกรรม'},
+  {q:'______ clips their wings.',qth:'(choose the subject / เลือกประธาน)',o:["Clips","Wings","The raven master"],a:2,
+   why:'"The raven master" is the subject (S) — who does it. / ประธานคือผู้กระทำ'}
+]);
+// ---------- MLU1 scramble ----------
+buildScramble("m1-scramble",[
+  {words:["Swallows","feed on","insects"],answer:"Swallows feed on insects"},
+  {words:["The raven master","clips","their wings"],answer:"The raven master clips their wings"}
+]);
+
+// ---------- MLU2 choose connector ----------
+buildMCQ("m2-choose",[
+  {q:'Crows eat dead animals, ___ they appear after battles.',qth:'',o:["and","but","while"],a:0,
+   why:'"and" adds a related idea. / and = เพิ่มเติม'},
+  {q:'A swallow can bring good fortune, ___ it can also mean death.',qth:'',o:["so","but","because"],a:1,
+   why:'"but" shows contrast between the two ideas. / but = ขัดแย้ง'},
+  {q:'Farmers like swallows ___ the birds eat harmful insects.',qth:'',o:["because","so","but"],a:0,
+   why:'"because" gives the reason. / because = เหตุ'},
+  {q:'Some see crows as bad luck, ___ others see them as guides.',qth:'⭐',o:["so","and","while"],a:2,
+   why:'"while" compares two views — the key Both-Views connector! / while = เปรียบเทียบสองมุม'}
+]);
+
+// ---------- MLU3 fill stance ----------
+buildMCQ("m3-fill",[
+  {q:'______ that crows can predict the future.',qth:'(View 1 / มุมแรก)',o:["In my opinion","Some people believe","However"],a:1,
+   why:'"Some people believe" introduces View 1. / นำเสนอมุมแรก'},
+  {q:'______, others argue these are just old tales.',qth:'(View 2 / มุมตรงข้าม)',o:["However","Because","I think"],a:0,
+   why:'"However" signals the opposite view. / However = มุมตรงข้าม'},
+  {q:'______, some superstitions may have real reasons.',qth:'(your opinion / ความเห็น)',o:["Others argue","In my opinion","Some people believe"],a:1,
+   why:'"In my opinion" marks YOUR own view. / ความเห็นของตัวเอง'}
+]);
+
+// ---------- MLU4 order paragraph ----------
+buildOrder("m4-order",[
+  {n:1,text:"People have always wondered whether bird superstitions are true."},
+  {n:2,text:"Some people believe them because crows often appear after battles."},
+  {n:3,text:"However, others argue that these are just old wives' tales."},
+  {n:4,text:"In my opinion, some superstitions may have real reasons."},
+  {n:5,text:"Therefore, we should think carefully before we laugh at an old tale."}
+]);
+
+// ---------- scramble builder ----------
+function buildScramble(containerId, items){
+  var c=document.getElementById(containerId);
+  items.forEach(function(it){
+    var ex=document.createElement("div");ex.className="ex";
+    var shuffled=it.words.slice().sort(function(){return Math.random()-.5});
+    var tiles=shuffled.map(function(w,k){return '<button class="tile" data-w="'+w.replace(/"/g,'&quot;')+'">'+w+'</button>'}).join('');
+    ex.innerHTML='<div class="qline qth">Tap words in S → V → O order / แตะคำเรียงตามลำดับ</div><div class="tiles">'+tiles+'</div><div class="build"><span class="ph">your sentence…</span></div><div><button class="mini ghost">↺ reset</button><button class="mini">✓ check</button></div><div class="fb"></div>';
+    var build=ex.querySelector(".build"),picked=[];
+    function redraw(){
+      if(picked.length===0){build.innerHTML='<span class="ph">your sentence…</span>';return}
+      build.innerHTML=picked.map(function(w,i){return '<span class="bt" data-i="'+i+'">'+w+'</span>'}).join('');
+      build.querySelectorAll(".bt").forEach(function(b){b.onclick=function(){var i=+b.dataset.i;var w=picked.splice(i,1)[0];unpick(w);redraw()}});
+    }
+    function unpick(w){ex.querySelectorAll(".tile").forEach(function(t){if(t.dataset.w===w&&t.classList.contains("picked")){t.classList.remove("picked");return}})}
+    ex.querySelectorAll(".tile").forEach(function(t){t.onclick=function(){if(t.classList.contains("picked"))return;t.classList.add("picked");picked.push(t.dataset.w);redraw()}});
+    ex.querySelectorAll(".mini")[0].onclick=function(){picked=[];ex.querySelectorAll(".tile").forEach(function(t){t.classList.remove("picked")});redraw();ex.querySelector(".fb").className="fb"};
+    ex.querySelectorAll(".mini")[1].onclick=function(){var fb=ex.querySelector(".fb");var ok=picked.join(" ")===it.answer;fb.className="fb show "+(ok?"good":"bad");fb.innerHTML=ok?"✓ Correct! / ถูกต้อง":"✗ Not yet — check the S → V → O order. / ยังไม่ถูก ลองเรียงใหม่"};
+    c.appendChild(ex);
+  });
+}
+
+// ---------- order builder ----------
+function buildOrder(containerId, items){
+  var c=document.getElementById(containerId);
+  var ex=document.createElement("div");ex.className="ex";
+  var shuffled=items.slice().sort(function(){return Math.random()-.5});
+  var tiles=shuffled.map(function(it){return '<button class="tile" style="text-align:left;max-width:100%" data-n="'+it.n+'">'+it.text+'</button>'}).join('');
+  ex.innerHTML='<div class="qline qth">Tap the 5 sentences in the right order (1→5) / แตะ 5 ประโยคตามลำดับ</div><div class="tiles" style="flex-direction:column">'+tiles+'</div><div class="build"><span class="ph">your paragraph order…</span></div><div><button class="mini ghost">↺ reset</button><button class="mini">✓ check</button></div><div class="fb"></div>';
+  var build=ex.querySelector(".build"),picked=[];
+  function redraw(){
+    if(picked.length===0){build.innerHTML='<span class="ph">your paragraph order…</span>';return}
+    build.innerHTML=picked.map(function(n,i){return '<span class="bt">'+(i+1)+'</span>'}).join(' → ');
+  }
+  ex.querySelectorAll(".tile").forEach(function(t){t.onclick=function(){if(t.classList.contains("picked"))return;t.classList.add("picked");picked.push(+t.dataset.n);redraw()}});
+  ex.querySelectorAll(".mini")[0].onclick=function(){picked=[];ex.querySelectorAll(".tile").forEach(function(t){t.classList.remove("picked")});redraw();ex.querySelector(".fb").className="fb"};
+  ex.querySelectorAll(".mini")[1].onclick=function(){var fb=ex.querySelector(".fb");var ok=picked.join("")==="12345";fb.className="fb show "+(ok?"good":"bad");fb.innerHTML=ok?"✓ Perfect order: topic → view 1 → view 2 → opinion → closing! / เรียงถูก":"✗ Not yet. Start with the topic sentence, end with 'Therefore'. / ยังไม่ถูก เริ่มที่ประโยคนำ จบที่ Therefore"};
+  c.appendChild(ex);
+}
+
+// ---------- AI PROMPTS (from the lesson plans) ----------
+var PROMPTS={
+ p1:"Look at my sentences. Does each one have a subject, a verb, and an object in the correct order? Do not rewrite them for me — just tell me which part is missing or wrong, and ask me one question to help me fix it myself. My sentences:",
+ p2:"I joined two sentences with a connector. Does my connector match the relationship between the two ideas (adding, contrast, cause, result, or comparison)? Do not rewrite my sentence — just tell me if the connector fits, and ask me one question to help me choose a better one if needed. My sentences:",
+ p3:"Read my sentences. Do they show two different views and then my own opinion? Tell me which part is missing, but do not write it for me. Ask me one question to help me add it. My sentences:",
+ p4:"Check only the sentence-level grammar in my paragraph: subject-verb-object order, verb agreement, and connector use. Do not comment on my ideas or rewrite anything. Just point out sentences that may have a structure problem and ask me about them. My paragraph:"
+};
+Object.keys(PROMPTS).forEach(function(k){document.getElementById(k).textContent=PROMPTS[k]});
+
+// ---------- helpers ----------
+function ins(id,txt){var t=document.getElementById(id);t.value=(t.value?t.value:"")+txt;t.focus()}
+function flash(btn,msg){var old=btn.textContent;btn.textContent=msg;btn.classList.add("done");setTimeout(function(){btn.textContent=old;btn.classList.remove("done")},1600)}
+function cp(id,btn){if(navigator.clipboard)navigator.clipboard.writeText(PROMPTS[id]).then(function(){flash(btn,"✓ Copied! / คัดลอกแล้ว")})}
+function cpEssay(btn){var t=document.getElementById("w4").value.trim();if(navigator.clipboard&&t)navigator.clipboard.writeText(t).then(function(){flash(btn,"✓ Copied! / คัดลอกแล้ว")})}
+
+// word counter for w4
+document.getElementById("w4").addEventListener("input",function(e){
+  var s=e.target.value.trim();document.getElementById("c4").textContent=s?s.split(/\s+/).length:0;
+});
+</script>
+</body>
+</html>
